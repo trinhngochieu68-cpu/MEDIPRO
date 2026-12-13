@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import '../../services/mock_auth_service.dart';
+import '../../services/clinic_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -27,6 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool isPasswordHidden = true;
   bool isConfirmPasswordHidden = true;
+  bool isSubmitting = false;
 
   final Color primaryColor = const Color(0xFF2196F3);
 
@@ -204,7 +205,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               SizedBox(
                 height: 55,
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: isSubmitting ? null : () async {
                     String name = nameController.text.trim();
                     String email = emailController.text.trim();
                     String phone = phoneController.text.trim();
@@ -255,21 +256,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return;
                     }
 
-                    // Gọi chức năng đăng ký
-                    String? error = MockAuthService.register(
-                      fullName: name,
-                      email: email,
-                      phone: phone,
-                      password: password,
-                    );
-
-                    // Nếu đăng ký thất bại
-                    if (error != null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(error)),
+                    setState(() => isSubmitting = true);
+                    try {
+                      await ClinicService.instance.register(
+                        fullName: name,
+                        email: email,
+                        phone: phone,
+                        password: password,
                       );
+                    } on ClinicException catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(error.message)),
+                        );
+                      }
                       return;
+                    } finally {
+                      if (mounted) setState(() => isSubmitting = false);
                     }
+                    if (!context.mounted) return;
 
                     // Nếu đăng ký thành công
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -287,9 +292,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'ĐĂNG KÝ',
-                    style: TextStyle(
+                  child: Text(
+                    isSubmitting ? 'ĐANG ĐĂNG KÝ...' : 'ĐĂNG KÝ',
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),

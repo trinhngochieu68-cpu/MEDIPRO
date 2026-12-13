@@ -96,6 +96,10 @@ class DoctorDetailScreen extends StatelessWidget {
 
                   const SizedBox(height: 18),
 
+                  Text('Vị trí: ${doctor.position.label}'),
+
+                  const SizedBox(height: 15),
+
                   Text('Chuyên khoa: ${doctor.specialty}'),
 
                   const SizedBox(height: 15),
@@ -119,7 +123,7 @@ class DoctorDetailScreen extends StatelessWidget {
                         color: Colors.orange,
                       ),
                       const SizedBox(width: 5),
-                      Text('Đánh giá: ${doctor.rating}/5'),
+                      Expanded(child: Text(doctor.ratingLabel)),
                     ],
                   ),
                 ],

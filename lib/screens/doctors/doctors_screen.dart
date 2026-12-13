@@ -1,11 +1,15 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import '../../data/mock_doctors.dart';
+import '../../services/clinic_service.dart';
 import '../../models/doctor.dart';
 import 'doctor_detail_screen.dart';
 
 class DoctorsScreen extends StatefulWidget {
-  const DoctorsScreen({super.key});
+  const DoctorsScreen({super.key, this.initialSpecialty = 'Tất cả'});
+
+  final String initialSpecialty;
 
   @override
   State<DoctorsScreen> createState() => _DoctorsScreenState();
@@ -16,10 +20,34 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
   final TextEditingController searchController = TextEditingController();
 
   String searchText = '';
-  String selectedSpecialty = 'Tất cả';
+  late String selectedSpecialty = widget.initialSpecialty;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refreshDirectory());
+  }
+
+  Future<void> _refreshDirectory() async {
+    try {
+      await ClinicService.instance.refresh();
+      if (mounted) setState(() {});
+    } on ClinicException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
 
   List<Doctor> get filteredDoctors {
-    return mockDoctors.where((doctor) {
+    return ClinicService.instance.doctors.where((doctor) {
       final matchesSearch =
           doctor.fullName.toLowerCase().contains(searchText.toLowerCase()) ||
               doctor.specialty.toLowerCase().contains(searchText.toLowerCase());
@@ -79,10 +107,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 'Tất cả',
-                'Tim mạch',
-                'Da liễu',
-                'Nhi khoa',
-                'Thần kinh',
+                ...ClinicService.instance.specialties,
               ].map((specialty) {
                 final isSelected = selectedSpecialty == specialty;
 
@@ -176,7 +201,10 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                               const SizedBox(height: 5),
 
                               Text(
-                                doctor.degree,
+                                [
+                                  doctor.position.label,
+                                  if (doctor.degree.isNotEmpty) doctor.degree,
+                                ].join(' · '),
                                 style: const TextStyle(
                                   color: Colors.black54,
                                   fontSize: 13,
@@ -210,10 +238,12 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                                     size: 18,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    doctor.rating.toString(),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                  Flexible(
+                                    child: Text(
+                                      doctor.ratingLabel,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ],

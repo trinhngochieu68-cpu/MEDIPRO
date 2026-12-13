@@ -58,4 +58,8 @@ class MockAuthService {
 
     return null;
   }
+  // Xử lý đăng xuất
+  static void logout() {
+    currentPatient = null;
+  }
 }

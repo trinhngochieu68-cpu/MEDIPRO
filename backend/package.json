@@ -1,0 +1,13 @@
+{
+  "scripts": {
+    "build:web": "esbuild web/app.jsx --bundle --jsx=automatic --define:process.env.NODE_ENV=\\\"production\\\" --outfile=web/app.js",
+    "postinstall": "npm run build:web"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "mysql2": "^3.26.6",
+    "nodemailer": "^10.6.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

@@ -2,7 +2,8 @@
 import 'package:flutter/material.dart';
 import '../register/register_screen.dart';
 import '../home/home_screen.dart';
-import '../../services/mock_auth_service.dart';
+import '../../services/clinic_service.dart';
+import 'forgot_password_screen.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -26,6 +27,20 @@ class _LoginScreenState extends State<LoginScreen> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPasswordReset() async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => ForgotPasswordScreen(initialEmail: emailController.text),
+      ),
+    );
+    if (!mounted || email == null) return;
+    emailController.text = email;
+    passwordController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Đã đổi mật khẩu. Hãy đăng nhập lại.')),
+    );
   }
 
   @override
@@ -169,7 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () {},
+                  onPressed: _openPasswordReset,
                   child: Text(
                     'Quên mật khẩu?',
                     style: TextStyle(color: primaryColor),
@@ -185,6 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ElevatedButton(
 
                   onPressed: () async {
+                    if (isLoading) return;
                     String email = emailController.text.trim();
                     String password = passwordController.text;
 
@@ -198,32 +214,31 @@ class _LoginScreenState extends State<LoginScreen> {
                       return;
                     }
 
-                    // Kiểm tra tài khoản
-                    final patient = MockAuthService.login(email, password);
-
-                    if (patient == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Email hoặc mật khẩu không chính xác'),
-                        ),
-                      );
-                      return;
-                    }
-
-                    // Hiển thị hiệu ứng loading
+                    isLoading = true;
                     showDialog(
                       context: context,
                       barrierDismissible: false,
-                      builder: (context) {
-                        return const LoginLoadingDialog();
-                      },
+                      builder: (context) => const PopScope(
+                        canPop: false,
+                        child: LoginLoadingDialog(),
+                      ),
                     );
-
-                    await Future.delayed(const Duration(seconds: 2));
-
-                    if (!mounted) return;
-
-                    Navigator.of(context, rootNavigator: true).pop();
+                    try {
+                      await ClinicService.instance.login(email, password);
+                    } on ClinicException catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(error.message)),
+                        );
+                      }
+                      return;
+                    } finally {
+                      isLoading = false;
+                      if (context.mounted) {
+                        Navigator.of(context, rootNavigator: true).pop();
+                      }
+                    }
+                    if (!context.mounted) return;
 
                     Navigator.pushReplacement(
                       context,
